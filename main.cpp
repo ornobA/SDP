@@ -4,6 +4,7 @@
 // Name of project
 // Written by Ornob Amin and Yash Patel
 #define PLAYER_RADIUS 5
+#define TABLE_BOUNDS {50, 270, 66, 174, 160} // Formatted minX, maxX, maxY, maxY, middleX
 // Image declarations
 FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHard.png");
 FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png");
@@ -30,7 +31,7 @@ public:
         }
         else if (number == 2) // player 2
         {
-            x = 116;
+            x = 216;
             y = 120;
             playerNum = number;
             controlMode = 2; // Temporarily hard coded to use arrow keys
@@ -62,6 +63,7 @@ public:
 void introScreen();
 void renderStep(Player, Player);
 void inputCheck(Player &);
+bool checkBounds(Player &);
 
 int main()
 {
@@ -77,6 +79,7 @@ int main()
     while (1)
     {
         inputCheck(p1);
+        inputCheck(p2);
         renderStep(p1, p2);
         LCD.Update();
         // Never end
@@ -117,7 +120,7 @@ void inputCheck(Player &p)
         }
         if (Keyboard.isPressed(KEY_W))
         {
-            p.y += p.speed;
+            p.y -= p.speed;
         }
         if (Keyboard.isPressed(KEY_A))
         {
@@ -125,7 +128,7 @@ void inputCheck(Player &p)
         }
         if (Keyboard.isPressed(KEY_S))
         {
-            p.y -= p.speed;
+            p.y += p.speed;
         }
         if (Keyboard.isPressed(KEY_W) || Keyboard.isPressed(KEY_A) || Keyboard.isPressed(KEY_S) || Keyboard.isPressed(KEY_D))
         {
@@ -140,19 +143,38 @@ void inputCheck(Player &p)
     {
         if (Keyboard.isPressed(KEY_LEFT))
         {
-            p.x += p.speed;
+            p.x -= p.speed;
         }
         if (Keyboard.isPressed(KEY_UP))
         {
-            p.y += p.speed;
+            p.y -= p.speed;
         }
         if (Keyboard.isPressed(KEY_RIGHT))
         {
-            p.x -= p.speed;
+            p.x += p.speed;
         }
         if (Keyboard.isPressed(KEY_DOWN))
         {
-            p.y -= p.speed;
+            p.y += p.speed;
+        }
+    }
+}
+bool checkBounds(Player &p){
+    if (p.y > 174)
+        {
+            p.y = 174;
+        }
+        else if (p.y < 66)
+        {
+            p.x = 66;
+        }
+    if (p.playerNum = 1){
+        if (p.x > 160)
+        {
+            p.x = 160;
+        }
+        else if (p.x < 50){
+            p.x = 50;
         }
     }
 }
