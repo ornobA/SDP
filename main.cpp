@@ -1,8 +1,6 @@
 #include "FEHLCD.h"
 #include "FEHImages.h"
 #include "FEHKeyboard.h"
-#include "string.h"
-#include "string"
 
 // Name of project
 // Written by Ornob Amin and Yash Patel
@@ -15,12 +13,16 @@ FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png");
 class Player;
 class Puck;
 // Function prototypes
+void introScreenLoop();
+void initializeScreen();
+
 int introScreen();
 void controlsScreen();
 void statisticsScreen();
 void creditsScreen();
 
-void renderStep(Player, Player);
+void newGame();
+void renderStep(Player, Player, Puck);
 void inputCheck(Player &);
 bool checkBounds(Player &);
 // Class definitions
@@ -30,7 +32,7 @@ public:
     int x;
     int y;
     bool moving;
-    int score;
+    int score = 0;
     float direction;
     int speed = 5;
     int playerNum;
@@ -73,6 +75,9 @@ public:
     float direction;
     int speed;
     int r = 5;
+    int color1 = 0x292929;
+    int color2 = 0x636363;
+
     Puck(int mode)
     {
         x = 160;
@@ -82,6 +87,33 @@ public:
 };
 
 int main()
+{   
+    introScreenLoop();
+    newGame();
+}
+void newGame(){
+    // Clear background
+    LCD.SetBackgroundColor(BLACK);
+    LCD.Clear();
+    bg1.Draw(0, 0);
+    table2.Draw(0, 0);
+    Player p1(1, 0), p2(2, 0);
+    Puck pk(0);
+    renderStep(p1, p2, pk);
+    while (1)
+    {
+        inputCheck(p1);
+        inputCheck(p2);
+        checkBounds(p1);
+        checkBounds(p2);
+        renderStep(p1, p2, pk);
+        LCD.Update();
+        // Never end
+        Sleep(10);
+    }
+}
+
+void introScreenLoop()
 {
     // Variables
     bool ready = false;
@@ -106,29 +138,6 @@ int main()
             creditsScreen();
         }
     }
-    // while (ready == false){}
-    
-    // Clear background
-    LCD.SetBackgroundColor(BLACK);
-    LCD.Clear();
-    bg1.Draw(0, 0);
-    table2.Draw(0, 0);
-    Player p1(1, 0), p2(2, 0);
-
-    renderStep(p1, p2);
-
-    while (1)
-    {
-        inputCheck(p1);
-        inputCheck(p2);
-        checkBounds(p1);
-        checkBounds(p2);
-        renderStep(p1, p2);
-        LCD.Update();
-        // Never end
-        Sleep(10);
-    }
-    return 0;
 }
 
 int introScreen()
@@ -247,24 +256,27 @@ void creditsScreen()
     introScreen();
 }
 
-void renderStep(Player p1, Player p2)
+void renderStep(Player p1, Player p2, Puck pk)
 {
     LCD.SetBackgroundColor(BLACK);
     LCD.Clear();
     bg1.Draw(0, 0);
     table2.Draw(0, 0);
-    // LCD.WriteLine(p.x);
-    // LCD.WriteLine(p.y);
-    //p1
+    // Player 1 Draw
     LCD.SetFontColor(p1.color1);
     LCD.DrawCircle(p1.x, p1.y, PLAYER_RADIUS);
     LCD.SetFontColor(p1.color2);
     LCD.FillCircle(p1.x, p1.y, PLAYER_RADIUS);
-    //p2
+    // Player 2 Draw
     LCD.SetFontColor(p2.color1);
     LCD.DrawCircle(p2.x, p2.y, PLAYER_RADIUS);
     LCD.SetFontColor(p2.color2);
     LCD.FillCircle(p2.x, p2.y, PLAYER_RADIUS);
+    // Puck Draw
+    LCD.SetFontColor(pk.color1);
+    LCD.DrawCircle(pk.x, pk.y, PLAYER_RADIUS);
+    LCD.SetFontColor(pk.color2);
+    LCD.FillCircle(pk.x, pk.y, PLAYER_RADIUS);
 }
 void inputCheck(Player &p)
 {
@@ -316,6 +328,7 @@ void inputCheck(Player &p)
     }
 }
 bool checkBounds(Player &p){ // We might want this function to accept the puck as well
+    
     if (p.y > 174)
         {
             p.y = 174;
@@ -324,26 +337,27 @@ bool checkBounds(Player &p){ // We might want this function to accept the puck a
         {
             p.y = 66;
         }
-    if (p.playerNum = 1)
+        
+    if (p.playerNum == 1)
     {
-        if (p.x > 160)
+        if (p.x > 157)
         {
-            p.x = 160;
+            p.x = 157;
         }
         else if (p.x < 50)
         {
             p.x = 50;
         }
     }
-    else if (p.playerNum = 2)
+    else if (p.playerNum == 2)
     {
         if (p.x > 270)
         {
             p.x = 270;
         }
-        else if (p.x < 160)
+        else if (p.x < 163)
         {
-            p.x = 160;
+            p.x = 163;
         }
     }
 }
