@@ -1,6 +1,9 @@
 #include "FEHLCD.h"
 #include "FEHImages.h"
 #include "FEHKeyboard.h"
+#include "string.h"
+#include "string"
+
 // Name of project
 // Written by Ornob Amin and Yash Patel
 #define PLAYER_RADIUS 5
@@ -8,6 +11,18 @@
 // Image declarations
 FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHard.png");
 FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png");
+// Class prototypes
+class Player;
+class Puck;
+// Function prototypes
+int introScreen();
+void controlsScreen();
+void statisticsScreen();
+void creditsScreen();
+
+void renderStep(Player, Player);
+void inputCheck(Player &);
+bool checkBounds(Player &);
 // Class definitions
 class Player
 {
@@ -20,6 +35,8 @@ public:
     int speed = 5;
     int playerNum;
     int controlMode;
+    int color1;
+    int color2;
     Player(int number, int mode)
     {
         if (number == 1) // player 1
@@ -28,6 +45,8 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 1; // Temporarily hard coded to use WASD
+            color1 = 0xc0e2ed;
+            color2 = 0x5d8c9c;
         }
         else if (number == 2) // player 2
         {
@@ -35,6 +54,8 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 2; // Temporarily hard coded to use arrow keys
+            color1 = 0xedc0cb;
+            color2 = 0x9c5d7d;
         }
         else
         {
@@ -59,16 +80,34 @@ public:
         speed = 5;
     }
 };
-// Function prototypes
-void introScreen();
-void renderStep(Player, Player);
-void inputCheck(Player &);
-bool checkBounds(Player &);
 
 int main()
 {
+    // Variables
+    bool ready = false;
     // Load intro screen
-    introScreen();
+
+    while (ready == false){
+        int menuToOpen = introScreen();
+        if (menuToOpen == 1)
+        {
+            ready = true;
+        }
+        else if (menuToOpen == 2)
+        {
+            controlsScreen();
+        }
+        else if (menuToOpen == 3)
+        {
+            statisticsScreen();
+        }
+        else if (menuToOpen == 4)
+        {
+            creditsScreen();
+        }
+    }
+    // while (ready == false){}
+    
     // Clear background
     LCD.SetBackgroundColor(BLACK);
     LCD.Clear();
@@ -82,6 +121,8 @@ int main()
     {
         inputCheck(p1);
         inputCheck(p2);
+        checkBounds(p1);
+        checkBounds(p2);
         renderStep(p1, p2);
         LCD.Update();
         // Never end
@@ -90,9 +131,122 @@ int main()
     return 0;
 }
 
-void introScreen()
+int introScreen()
 {
+// Visual setup
+    LCD.Clear();
+    bg1.Draw(0, 0);   
+    LCD.SetFontColor(0xc7db76);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt("Fun Electronic Hockey", 15, 30);
+    LCD.SetFontScale(0.8);
+    // 320 by 240
+    LCD.DrawRectangle(30, 70, 120, 60);
+    LCD.WriteAt("Play", 40, 80);
+    LCD.DrawRectangle(170, 70, 120, 60);
+    LCD.WriteAt("Controls", 180, 80);
+    LCD.DrawRectangle(30, 150, 120, 60);
+    LCD.WriteAt("Statistics", 40, 160);
+    LCD.DrawRectangle(170, 150, 120, 60);
+    LCD.WriteAt("Credits", 180, 160);
+    // Player interaction
+    int touchX, touchY;
+    while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
+    if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
+    {
+        return 1;
+    }
+    else if (touchX > 170 && touchX < 290 && touchY > 70 && touchY < 130)
+    {
+        return 2;
+    }
+    else if (touchX > 30 && touchX < 150 && touchY > 150 && touchY < 210)
+    {
+        return 3;
+    }
+    else if (touchX > 170 && touchX < 290 && touchY > 150 && touchY < 210)
+    {
+        return 4;
+    }
+    else{
+        // test
+        return 1;
+    }
 }
+void controlsScreen()
+{
+    // Visual setup
+    LCD.Clear();
+    bg2.Draw(0, 0);   
+    LCD.SetFontColor(0xc7db76);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt("Controls", 15, 30);
+    LCD.SetFontScale(0.8);
+    LCD.WriteAt("The goal of the game is to", 15, 55);
+    LCD.WriteAt("score 5 points by pushing the", 15, 70);
+    LCD.WriteAt("puck into the opponent's goal.", 15, 85);
+    LCD.WriteAt("Player 1: Use WASD to move mallet.", 15, 120);
+    LCD.WriteAt("Player 2: Use Arrow Keys to move", 15, 140);
+    LCD.WriteAt("mallet.", 15, 160);
+    LCD.SetFontScale(1);
+    LCD.WriteAt("Touch screen to exit.", 15, 180);
+    // Player interaction
+    int touchX, touchY;
+    while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
+    introScreen();
+}
+void statisticsScreen()
+{
+    // Visual setup
+    LCD.Clear();
+    bg3.Draw(0, 0);   
+    LCD.SetFontColor(0xc7db76);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt("Statistics", 15, 30);
+    LCD.SetFontScale(0.8);
+    int games1 = 5;
+    int games2 = 24;
+ 
+    LCD.WriteAt("Player 1 has won ", 15, 60);
+    LCD.WriteAt(games1, 170, 60);
+    LCD.WriteAt(" games", 200, 60);
+    
+    
+    LCD.WriteAt("Player 2 has won", 15, 75);
+    LCD.WriteAt(games2, 170, 75);
+    LCD.WriteAt(" games", 200, 75);
+
+    LCD.SetFontScale(1);
+    LCD.WriteAt("Touch screen to exit.", 15, 180);
+    // Player interaction
+    int touchX, touchY;
+    while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
+    introScreen();
+}
+void creditsScreen()
+{
+    // Visual setup
+    LCD.Clear();
+    bg3.Draw(0, 0);   
+    LCD.SetFontColor(0xc7db76);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt("Credits", 15, 30);
+    LCD.SetFontScale(0.8);
+    LCD.WriteAt("Fun Electronic Hockey was", 15, 65);
+    LCD.WriteAt("developed by Yash Patel", 15, 80);
+    LCD.WriteAt("and Ornob Amin.", 15, 95);
+    LCD.SetFontScale(1);
+    LCD.WriteAt("Touch screen to exit.", 15, 180);
+    // Player interaction
+    int touchX, touchY;
+    while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
+    introScreen();
+}
+
 void renderStep(Player p1, Player p2)
 {
     LCD.SetBackgroundColor(BLACK);
@@ -102,14 +256,14 @@ void renderStep(Player p1, Player p2)
     // LCD.WriteLine(p.x);
     // LCD.WriteLine(p.y);
     //p1
-    LCD.SetFontColor(0xc0e2ed);
+    LCD.SetFontColor(p1.color1);
     LCD.DrawCircle(p1.x, p1.y, PLAYER_RADIUS);
-    LCD.SetFontColor(0x5d8c9c);
+    LCD.SetFontColor(p1.color2);
     LCD.FillCircle(p1.x, p1.y, PLAYER_RADIUS);
     //p2
-    LCD.SetFontColor(0xedc0cb);
+    LCD.SetFontColor(p2.color1);
     LCD.DrawCircle(p2.x, p2.y, PLAYER_RADIUS);
-    LCD.SetFontColor(0x9c5d7d);
+    LCD.SetFontColor(p2.color2);
     LCD.FillCircle(p2.x, p2.y, PLAYER_RADIUS);
 }
 void inputCheck(Player &p)
@@ -161,22 +315,35 @@ void inputCheck(Player &p)
         }
     }
 }
-bool checkBounds(Player &p){
+bool checkBounds(Player &p){ // We might want this function to accept the puck as well
     if (p.y > 174)
         {
             p.y = 174;
         }
         else if (p.y < 66)
         {
-            p.x = 66;
+            p.y = 66;
         }
-    if (p.playerNum = 1){
+    if (p.playerNum = 1)
+    {
         if (p.x > 160)
         {
             p.x = 160;
         }
-        else if (p.x < 50){
+        else if (p.x < 50)
+        {
             p.x = 50;
+        }
+    }
+    else if (p.playerNum = 2)
+    {
+        if (p.x > 270)
+        {
+            p.x = 270;
+        }
+        else if (p.x < 160)
+        {
+            p.x = 160;
         }
     }
 }
