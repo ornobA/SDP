@@ -67,6 +67,8 @@ bool checkBounds(Player &);
 
 int main()
 {
+    // Load intro screen
+    introScreen();
     // Clear background
     LCD.SetBackgroundColor(BLACK);
     LCD.Clear();
