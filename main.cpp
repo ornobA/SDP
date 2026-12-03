@@ -1,11 +1,15 @@
 #include "FEHLCD.h"
 #include "FEHImages.h"
 #include "FEHKeyboard.h"
+#include <cmath>
 
 // Name of project
 // Written by Ornob Amin and Yash Patel
+
+#define FRAME_TIME 15 // Duration of 1 frame in ms
 #define PLAYER_RADIUS 5
-#define TABLE_BOUNDS {50, 270, 66, 174, 160} // Formatted minX, maxX, maxY, maxY, middleX
+// #define TABLE_BOUNDS {50, 270, 66, 174, 160} // Formatted minX, maxX, maxY, maxY, middleX
+
 // Image declarations
 FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHard.png");
 FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png");
@@ -24,7 +28,11 @@ void creditsScreen();
 void newGame();
 void renderStep(Player, Player, Puck);
 void inputCheck(Player &);
-bool checkBounds(Player &);
+bool checkPlayerBounds(Player &);
+void collisionCheck(Player &, Player &, Puck &);
+void checkPuckBounds(Puck &);
+
+void updatePuck(Puck &);
 // Class definitions
 class Player
 {
@@ -77,12 +85,12 @@ public:
     int r = 5;
     int color1 = 0x292929;
     int color2 = 0x636363;
-
+    float velocity[2] = {-1, 0}; // {Vx, Vy}
     Puck(int mode)
     {
         x = 160;
         y = 120;
-        speed = 5;
+        speed = 1;
     }
 };
 
@@ -104,12 +112,15 @@ void newGame(){
     {
         inputCheck(p1);
         inputCheck(p2);
-        checkBounds(p1);
-        checkBounds(p2);
+        checkPlayerBounds(p1);
+        checkPlayerBounds(p2);
+        collisionCheck(p1, p2, pk);
+        checkPuckBounds(pk);
+        updatePuck(pk);
         renderStep(p1, p2, pk);
         LCD.Update();
         // Never end
-        Sleep(10);
+        Sleep(FRAME_TIME);
     }
 }
 
@@ -327,37 +338,93 @@ void inputCheck(Player &p)
         }
     }
 }
-bool checkBounds(Player &p){ // We might want this function to accept the puck as well
+bool checkPlayerBounds(Player &p){
     
-    if (p.y > 174)
-        {
-            p.y = 174;
-        }
-        else if (p.y < 66)
-        {
-            p.y = 66;
-        }
+    if (p.y > 168)
+    {
+        p.y = 168;
+    }
+    else if (p.y < 71)
+    {
+        p.y = 71;
+    }
         
     if (p.playerNum == 1)
     {
-        if (p.x > 157)
+        if (p.x > 153)
         {
-            p.x = 157;
+            p.x = 153;
         }
-        else if (p.x < 50)
+        else if (p.x < 55)
         {
-            p.x = 50;
+            p.x = 55;
         }
     }
     else if (p.playerNum == 2)
     {
-        if (p.x > 270)
+        if (p.x > 264)
         {
-            p.x = 270;
+            p.x = 264;
         }
-        else if (p.x < 163)
+        else if (p.x < 166)
         {
-            p.x = 163;
+            p.x = 166;
         }
     }
+}
+
+void collisionCheck(Player &p1, Player &p2, Puck &pk)
+{
+    int d = PLAYER_RADIUS * 2; // Theoretical diameter between puck and player
+
+    if (pow(p1.x - pk.x, 2) + pow(p1.y - pk.y, 2) <= pow(d, 2))
+    {
+        float collisionVector[2] = {pk.x - p1.x, pk.y - p1.y};
+        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
+        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
+        pk.velocity[0] = combinedUnitVector[1] * pk.speed;
+        pk.velocity[1] = combinedUnitVector[2] * pk.speed;
+    }
+    if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(d, 2))
+    {
+        float collisionVector[2] = {pk.x - p2.x, pk.y - p2.y};
+        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
+        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
+        pk.velocity[0] = combinedUnitVector[1] * pk.speed;
+        pk.velocity[1] = combinedUnitVector[2] * pk.speed;
+    }
+}
+void checkPuckBounds(Puck &pk){
+    //reflection on x
+    if (pk.x > 264)
+    {
+        pk.x = 264;
+        pk.velocity[0] *= -1;
+    }
+    else if (pk.x < 55)
+    {
+        pk.x = 55;
+        pk.velocity[0] *= -1;
+    }
+    //reflection on y
+    if (pk.y > 168)
+    {
+        pk.y = 168;
+        pk.velocity[1] *= -1;
+    }
+    else if (pk.y < 71)
+    {
+        pk.y = 71;
+        pk.velocity[1] *= -1;
+    }
+}
+
+void updatePuck(Puck &pk)
+{
+    pk.x = round(pk.x + pk.velocity[0]);
+    pk.y = round(pk.y + pk.velocity[1]);
+    pk.velocity[0] *= 0.995;
+    pk.velocity[1] *= 0.995;
 }
