@@ -1,7 +1,8 @@
-#include "FEHLCD.h"
-#include "FEHImages.h"
-#include "FEHKeyboard.h"
+#include <FEHLCD.h>
+#include <FEHImages.h>
+#include <FEHKeyboard.h>
 #include <cmath>
+#include <stdio.h>
 
 // Name of project
 // Written by Ornob Amin and Yash Patel
@@ -25,12 +26,13 @@ void controlsScreen();
 void statisticsScreen();
 void creditsScreen();
 
-void newGame();
+void newRound();
 void renderStep(Player, Player, Puck);
 void inputCheck(Player &);
 bool checkPlayerBounds(Player &);
 void collisionCheck(Player &, Player &, Puck &);
 void checkPuckBounds(Puck &);
+bool goalCheck(Player &, Player &, Puck &);
 
 void updatePuck(Puck &);
 // Class definitions
@@ -42,7 +44,7 @@ public:
     bool moving;
     int score = 0;
     float direction;
-    int speed = 5;
+    int speed = 4;
     int playerNum;
     int controlMode;
     int color1;
@@ -85,21 +87,23 @@ public:
     int r = 5;
     int color1 = 0x292929;
     int color2 = 0x636363;
-    float velocity[2] = {-1, 0}; // {Vx, Vy}
+    int lastHit = -1;
+    float velocity[2] = {0, 0}; // {Vx, Vy}
     Puck(int mode)
     {
         x = 160;
         y = 120;
-        speed = 1;
+        speed = 5;
     }
 };
 
 int main()
-{   
+{
     introScreenLoop();
-    newGame();
+    newRound();
 }
-void newGame(){
+void newRound()
+{
     // Clear background
     LCD.SetBackgroundColor(BLACK);
     LCD.Clear();
@@ -118,6 +122,12 @@ void newGame(){
         checkPuckBounds(pk);
         updatePuck(pk);
         renderStep(p1, p2, pk);
+        if (goalCheck(p1, p2, pk))
+        {
+            LCD.Update();
+            Sleep(1200);
+            newRound();
+        }
         LCD.Update();
         // Never end
         Sleep(FRAME_TIME);
@@ -130,7 +140,8 @@ void introScreenLoop()
     bool ready = false;
     // Load intro screen
 
-    while (ready == false){
+    while (ready == false)
+    {
         int menuToOpen = introScreen();
         if (menuToOpen == 1)
         {
@@ -153,9 +164,9 @@ void introScreenLoop()
 
 int introScreen()
 {
-// Visual setup
+    // Visual setup
     LCD.Clear();
-    bg1.Draw(0, 0);   
+    bg1.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
     LCD.WriteAt("Fun Electronic Hockey", 15, 30);
@@ -171,8 +182,12 @@ int introScreen()
     LCD.WriteAt("Credits", 180, 160);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY)){}
-    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY))
+    {
+    }
+    while (!LCD.Touch(&touchX, &touchY))
+    {
+    }
     if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
     {
         return 1;
@@ -189,7 +204,8 @@ int introScreen()
     {
         return 4;
     }
-    else{
+    else
+    {
         // test
         return 1;
     }
@@ -198,7 +214,7 @@ void controlsScreen()
 {
     // Visual setup
     LCD.Clear();
-    bg2.Draw(0, 0);   
+    bg2.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
     LCD.WriteAt("Controls", 15, 30);
@@ -213,27 +229,30 @@ void controlsScreen()
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY)){}
-    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY))
+    {
+    }
+    while (!LCD.Touch(&touchX, &touchY))
+    {
+    }
     introScreen();
 }
 void statisticsScreen()
 {
     // Visual setup
     LCD.Clear();
-    bg3.Draw(0, 0);   
+    bg3.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
     LCD.WriteAt("Statistics", 15, 30);
     LCD.SetFontScale(0.8);
     int games1 = 5;
     int games2 = 24;
- 
+
     LCD.WriteAt("Player 1 has won ", 15, 60);
     LCD.WriteAt(games1, 170, 60);
     LCD.WriteAt(" games", 200, 60);
-    
-    
+
     LCD.WriteAt("Player 2 has won", 15, 75);
     LCD.WriteAt(games2, 170, 75);
     LCD.WriteAt(" games", 200, 75);
@@ -242,15 +261,19 @@ void statisticsScreen()
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY)){}
-    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY))
+    {
+    }
+    while (!LCD.Touch(&touchX, &touchY))
+    {
+    }
     introScreen();
 }
 void creditsScreen()
 {
     // Visual setup
     LCD.Clear();
-    bg3.Draw(0, 0);   
+    bg3.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
     LCD.WriteAt("Credits", 15, 30);
@@ -262,8 +285,12 @@ void creditsScreen()
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY)){}
-    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY))
+    {
+    }
+    while (!LCD.Touch(&touchX, &touchY))
+    {
+    }
     introScreen();
 }
 
@@ -288,6 +315,11 @@ void renderStep(Player p1, Player p2, Puck pk)
     LCD.DrawCircle(pk.x, pk.y, PLAYER_RADIUS);
     LCD.SetFontColor(pk.color2);
     LCD.FillCircle(pk.x, pk.y, PLAYER_RADIUS);
+    // Scoreboard draw
+    LCD.SetFontColor(0xe33b3b);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt(p1.score, 125, 24);
+    LCD.WriteAt(p2.score, 180, 24);
 }
 void inputCheck(Player &p)
 {
@@ -338,8 +370,9 @@ void inputCheck(Player &p)
         }
     }
 }
-bool checkPlayerBounds(Player &p){
-    
+bool checkPlayerBounds(Player &p)
+{
+
     if (p.y > 168)
     {
         p.y = 168;
@@ -348,7 +381,7 @@ bool checkPlayerBounds(Player &p){
     {
         p.y = 71;
     }
-        
+
     if (p.playerNum == 1)
     {
         if (p.x > 153)
@@ -383,8 +416,9 @@ void collisionCheck(Player &p1, Player &p2, Puck &pk)
         float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
         float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
         float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
-        pk.velocity[0] = combinedUnitVector[1] * pk.speed;
-        pk.velocity[1] = combinedUnitVector[2] * pk.speed;
+        pk.velocity[0] = combinedUnitVector[0] * pk.speed;
+        pk.velocity[1] = combinedUnitVector[1] * pk.speed;
+        pk.lastHit = 0;
     }
     if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(d, 2))
     {
@@ -392,32 +426,34 @@ void collisionCheck(Player &p1, Player &p2, Puck &pk)
         float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
         float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
         float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
-        pk.velocity[0] = combinedUnitVector[1] * pk.speed;
-        pk.velocity[1] = combinedUnitVector[2] * pk.speed;
+        pk.velocity[0] = combinedUnitVector[0] * pk.speed;
+        pk.velocity[1] = combinedUnitVector[1] * pk.speed;
+        pk.lastHit = 1;
     }
 }
-void checkPuckBounds(Puck &pk){
-    //reflection on x
+void checkPuckBounds(Puck &pk)
+{
+    // reflection on x
     if (pk.x > 264)
     {
         pk.x = 264;
-        pk.velocity[0] *= -1;
+        pk.velocity[0] *= -0.95;
     }
     else if (pk.x < 55)
     {
         pk.x = 55;
-        pk.velocity[0] *= -1;
+        pk.velocity[0] *= -0.95;
     }
-    //reflection on y
+    // reflection on y
     if (pk.y > 168)
     {
         pk.y = 168;
-        pk.velocity[1] *= -1;
+        pk.velocity[1] *= -0.95;
     }
     else if (pk.y < 71)
     {
         pk.y = 71;
-        pk.velocity[1] *= -1;
+        pk.velocity[1] *= -0.95;
     }
 }
 
@@ -427,4 +463,37 @@ void updatePuck(Puck &pk)
     pk.y = round(pk.y + pk.velocity[1]);
     pk.velocity[0] *= 0.995;
     pk.velocity[1] *= 0.995;
+}
+
+bool goalCheck(Player &p1, Player &p2, Puck &pk)
+{
+    if (pk.y < 138 && pk.y > 101)
+    {
+        LCD.SetFontScale(0.8);
+        if (pk.x < 56)
+        {
+            LCD.SetFontColor(p2.color2);
+            LCD.WriteAt("+1 point to P2", 20, 194);
+            p2.score += 1;
+            if (p2.score > 5)
+            {
+                LCD.WriteAt("Game over, P2 wins", 20, 250);
+            }
+            return true;
+        }
+        else if (pk.x > 260)
+        {
+            LCD.SetFontColor(p1.color2);
+            LCD.WriteAt("+1 point to P1", 20, 194);
+            p1.score += 1;
+            if (p1.score > 5)
+            {
+                LCD.WriteAt("Game over, P1 wins", 20, 250);
+            }
+            return true;
+        }
+    }
+    return false;
+    // Bottom left y = 138
+    // Top y = 101
 }
