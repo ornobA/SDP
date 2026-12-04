@@ -134,7 +134,7 @@ int main()
     }
 }
 
-// Pre-round function prototypes
+// Pre-round function definitions
 void introScreenLoop() // Loops intro screen and launches sub menus (main game, controls screen, statistics screen, credits screen)
 {
     bool ready = false; // Do the players want to start game?
@@ -310,7 +310,7 @@ void creditsScreen() // Creates credits screen
     introScreen(); // Return to intro screen
 }
 
-// Gameplay function prototypes
+// Gameplay function definitions
 void newRound(int p1Score, int p2Score, int difficultyMode) // Runs one round of gameplay (until a score occurs)
 {
     LCD.SetBackgroundColor(BLACK); 
