@@ -6,69 +6,72 @@
 #include <fstream>
 using namespace std;
 
-// Fun Electronic Hockey v1.0
+// Fun Electronic Hockey pre-release version
 // Written by Ornob Amin and Yash Patel
 
 #define FRAME_TIME 15 // Duration of 1 frame (ms)
-#define PLAYER_RADIUS 5 // Radius of player sprite (px)
+#define RADIUS 5 // Radius of player and puck sprite (px)
 
-// Image declarations
-FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHard.png");
-FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png");
+// Image declarations (not all in use)
+FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHard.png"); // Backgrounds
+FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png"); //Tables
+
 // File declarations
 fstream statFile("winRecord.txt");
+
 // Class prototypes
-class Player;
-class Puck;
-// Function prototypes
-void introScreenLoop();
-void initializeScreen();
+class Player; // Player object
+class Puck; // Puck object
 
-int introScreen();
-void controlsScreen();
-void statisticsScreen();
-void creditsScreen();
+// Pre-round function prototypes
+void introScreenLoop(); // Loops intro screen and launches sub menus (main game, controls screen, statistics screen, credits screen)
+int  introScreen(); // Creates intro screen
+int  difficultyScreen(); // Creates difficulty selection screen. Returns the difficulty selected (1: easy, 2: hard)
+void controlsScreen(); // Creates controls screen
+void statisticsScreen(); // Creates statistics screen
+void creditsScreen(); // Creates credits screen
 
-int difficultyScreen();
-
-void newRound(int, int, int);
-void renderStep(Player, Player, Puck);
-void inputCheck(Player &);
-bool checkPlayerBounds(Player &);
-void collisionCheck(Player &, Player &, Puck &);
-void checkPuckBounds(Puck &);
-bool goalCheck(Player &, Player &, Puck &);
-void updatePuck(Puck &);
+// Gameplay function prototypes
+void newRound(int, int, int); // Runs one round of gameplay (until a score occurs)
+void renderStep(Player, Player, Puck); // Generate each frame based on difficulty mode and object positions
+void inputCheck(Player &); // Allow keyboard input to affect player position
+void checkPlayerBounds(Player &); // Check if player is colliding with walls and preventing them from leaving field of play
+void collisionCheck(Player &, Player &, Puck &); // Check if either player is interacting with puck and adjust puck velocity accordingly
+void checkPuckBounds(Puck &); // Check if the puck is colliding a wall and reflect puck's velocity accordingly
+bool goalCheck(Player &, Player &, Puck &);  // Determine if a goal has been scored and if any player has won the round (earned 5 points). Returns true if a point has been scored, false if not
+void updatePuck(Puck &); // Update puck position and velocity
 
 // Global variables
 int scoreArray[2] = {0, 0};
 int winArray[2] = {0, 0};
 int difficulty = 1;
+
 // Class definitions
-class Player
+class Player // Player object
 {
 public:
     int x;
     int y;
-    bool moving;
+    bool isMoving;
     int score = 0;
-    float direction;
-    int speed = 4;
-    int playerNum;
-    int controlMode;
+    int speed;
+    int playerNum; // 1: player 1, 2: player 2
+    int controlMode; // 1: WASD, 2: Arrow keys
     int color1;
     int color2;
     Player(int number, int playerScore, int mode)
     {
-        score = playerScore;
+        score = playerScore; // Setting the player score
+
+        // Player specific settings
         if (number == 1) // Player 1
         {
             x = 104;
             y = 120;
             playerNum = number;
             controlMode = 1; // Player 1 is set to use WASD
-            color1 = 0xc0e2ed;
-            color2 = 0x5d8c9c;
+            color1 = 0xc0e2ed; // Edge color
+            color2 = 0x5d8c9c; // Fill color 
         }
         else if (number == 2) // Player 2
         {
@@ -76,33 +79,26 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 2; // Player 2 is set to use Arrow Keys
-            color1 = 0xedc0cb;
-            color2 = 0x9c5d7d;
+            color1 = 0xedc0cb; // Edge color
+            color2 = 0x9c5d7d; // Fill color
         }
-        else
-        {
-            x = 0;
-            y = 0;
-        }
-        if (mode == 1){ // Easy mode
 
+        // Mode settings
+        if (mode == 1){ // Easy mode
+            speed = 4;
         }
         else if (mode == 2){ // Hard mode
             speed = 6;
         }
-        else { // Default case
-            speed = 2;
-        }
     }
 };
 
-class Puck
+class Puck // Puck object
 {
 public:
     int x;
     int y;
     int speed;
-    int r = 5; // Radius
     int color1 = 0x292929; // Edge color
     int color2 = 0x636363; // Fill color
     float velocity[2] = {0, 0}; // {Vx, Vy}
@@ -118,73 +114,36 @@ public:
         {
             speed = 10;
         }
-        else // Defult case
-        { 
-            speed = 2;
-        }
     }
 };
 
+// Function definitions
 int main()
 {
-    while(1){
-        introScreenLoop();
-        difficulty = difficultyScreen();
-        while(scoreArray[0] < 5 && scoreArray[1] < 5){
-            newRound(scoreArray[0], scoreArray[1], difficulty);
+    while(true){ // Loop forever
+        introScreenLoop(); // Intro screen
+        difficulty = difficultyScreen(); // Get difficulty
+        while(scoreArray[0] < 5 && scoreArray[1] < 5){ // Loop until either player scores 5 points
+            newRound(scoreArray[0], scoreArray[1], difficulty); // Gameplay loop
         }
-        statFile << 0 << " " << winArray[0] << " " << winArray[1] << endl;
+        // Updating stats in external file
+        statFile << 0 << " " << winArray[0] << " " << winArray[1] << endl; 
         statFile << 1 << " " << scoreArray[0] << " " << scoreArray[1] << endl;
         scoreArray[0] = 0;
         scoreArray[1] = 0;
     }
 }
-void newRound(int p1Score, int p2Score, int difficultyMode)
-{
-    // Clear background
-    LCD.SetBackgroundColor(BLACK);
-    LCD.Clear();
-    bg1.Draw(0, 0);
-    table2.Draw(0, 0);
-    Player p1(1, p1Score, difficultyMode), p2(2, p2Score, difficultyMode);
-    Puck pk(difficultyMode);
-    renderStep(p1, p2, pk);
-    while (1)
-    {
-        inputCheck(p1);
-        inputCheck(p2);
-        checkPlayerBounds(p1);
-        checkPlayerBounds(p2);
-        collisionCheck(p1, p2, pk);
-        checkPuckBounds(pk);
-        updatePuck(pk);
-        renderStep(p1, p2, pk);
-        if (goalCheck(p1, p2, pk))
-        {
-            LCD.Update();
-            Sleep(1200);
-            scoreArray[0] = p1.score;
-            scoreArray[1] = p2.score;
-            break;
-        }
-        LCD.Update();
-        // Never end
-        Sleep(FRAME_TIME);
-    }
-}
 
-void introScreenLoop()
+// Pre-round function prototypes
+void introScreenLoop() // Loops intro screen and launches sub menus (main game, controls screen, statistics screen, credits screen)
 {
-    // Variables
-    bool ready = false;
-    // Load intro screen
-
+    bool ready = false; // Do the players want to start game?
     while (ready == false)
     {
-        int menuToOpen = introScreen();
+        int menuToOpen = introScreen(); // What do the players want to do?
         if (menuToOpen == 1)
         {
-            ready = true;
+            ready = true; // Start the game
         }
         else if (menuToOpen == 2)
         {
@@ -201,16 +160,16 @@ void introScreenLoop()
     }
 }
 
-int introScreen()
+int introScreen() // Creates intro screen
 {
-    // Visual setup
+    // Draw the intro screen
     LCD.Clear();
     bg1.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
     LCD.WriteAt("Fun Electronic Hockey", 15, 30);
+    // Create buttons
     LCD.SetFontScale(0.8);
-    // 320 by 240
     LCD.DrawRectangle(30, 70, 120, 60);
     LCD.WriteAt("Play", 40, 80);
     LCD.DrawRectangle(170, 70, 120, 60);
@@ -221,61 +180,62 @@ int introScreen()
     LCD.WriteAt("Credits", 180, 160);
     // Player interaction
     int touchX, touchY;
-
-    while (!LCD.Touch(&touchX, &touchY))
-    {}
-    while (LCD.Touch(&touchX, &touchY))
-    {}
+    // Wait for player to click
+    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY)){}
 
     if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
     {
-        return 1;
+        return 1; // Start game
     }
     else if (touchX > 170 && touchX < 290 && touchY > 70 && touchY < 130)
     {
-        return 2;
+        return 2; // Controls screen
     }
     else if (touchX > 30 && touchX < 150 && touchY > 150 && touchY < 210)
     {
-        return 3;
+        return 3; // Statistic screen
     }
     else if (touchX > 170 && touchX < 290 && touchY > 150 && touchY < 210)
     {
-        return 4;
+        return 4; // Credits screen
     }
 }
 
-int difficultyScreen(){
+int difficultyScreen() // Creates difficulty selection screen. Returns the difficulty selected (1: easy, 2: hard)
+{
+    // Draw difficulty selection screen
+    LCD.Clear();
     bg3.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
+    LCD.SetFontScale(1.2);
+    LCD.WriteAt("Select your difficulty", 15, 30);
+    // Create buttons
+    LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(0.8);
-    // 320 by 240
     LCD.DrawRectangle(30, 70, 120, 60);
     LCD.WriteAt("Easy", 40, 80);
     LCD.DrawRectangle(170, 70, 120, 60);
     LCD.WriteAt("Hard", 180, 80);
-    // LCD.DrawRectangle(30, 150, 120, 60);
-    // LCD.WriteAt("Hard", 40, 160);
+    // Player interaction
     int touchX, touchY;
-
-    while (!LCD.Touch(&touchX, &touchY))
-    {}
-    while (LCD.Touch(&touchX, &touchY))
-    {}
+    // Wait for player to click
+    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY)){}
 
     if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
     {
-        return 1;
+        return 1; // Easy mode
     }
     else if (touchX > 170 && touchX < 290 && touchY > 70 && touchY < 130)
     {
-        return 2;
+        return 2; // Hard mode
     }
-    
 }
-void controlsScreen()
+
+void controlsScreen() // Creates controls screen
 {
-    // Visual setup
+    // Draw controls screen
     LCD.Clear();
     bg2.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
@@ -288,21 +248,20 @@ void controlsScreen()
     LCD.WriteAt("Player 1: Use WASD to move mallet.", 15, 120);
     LCD.WriteAt("Player 2: Use Arrow Keys to move", 15, 140);
     LCD.WriteAt("mallet.", 15, 160);
+
     LCD.SetFontScale(1);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY))
-    {
-    }
-    while (!LCD.Touch(&touchX, &touchY))
-    {
-    }
-    introScreen();
+    // Wait for player to click
+    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY)){}
+    introScreen(); // Return to intro screen
 }
-void statisticsScreen()
+
+void statisticsScreen() // Creates statistics screen
 {
-    // Visual setup
+    // Draw statistics screen
     LCD.Clear();
     bg3.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
@@ -312,10 +271,9 @@ void statisticsScreen()
     statFile.seekg(0, fstream::beg);
     char gamesWon[2];
     statFile.read(gamesWon, 2);
-
+    // Display statistics
     string p1Str = "Player 1 has won "s + gamesWon[0]  + " games."s;
     string p2Str = "Player 2 has won "s + gamesWon[1]  + " games."s;
-    
     LCD.WriteAt(p1Str, 15, 60);
     LCD.WriteAt(p2Str, 15, 75);
 
@@ -323,17 +281,15 @@ void statisticsScreen()
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY))
-    {
-    }
-    while (!LCD.Touch(&touchX, &touchY))
-    {
-    }
-    introScreen();
+    // Wait for player to click
+    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY)){}
+    introScreen(); // Return to intro screen
 }
-void creditsScreen()
+
+void creditsScreen() // Creates credits screen
 {
-    // Visual setup
+    // Draw credits screen
     LCD.Clear();
     bg3.Draw(0, 0);
     LCD.SetFontColor(0xc7db76);
@@ -343,54 +299,90 @@ void creditsScreen()
     LCD.WriteAt("Fun Electronic Hockey was", 15, 65);
     LCD.WriteAt("developed by Yash Patel", 15, 80);
     LCD.WriteAt("and Ornob Amin.", 15, 95);
+
     LCD.SetFontScale(1);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
-    while (LCD.Touch(&touchX, &touchY))
-    {
-    }
-    while (!LCD.Touch(&touchX, &touchY))
-    {
-    }
-    introScreen();
+    // Wait for player to click
+    while (!LCD.Touch(&touchX, &touchY)){}
+    while (LCD.Touch(&touchX, &touchY)){}
+    introScreen(); // Return to intro screen
 }
 
-void renderStep(Player p1, Player p2, Puck pk)
+// Gameplay function prototypes
+void newRound(int p1Score, int p2Score, int difficultyMode) // Runs one round of gameplay (until a score occurs)
 {
+    LCD.SetBackgroundColor(BLACK); 
+    LCD.Clear(); // Remove previous frame
+    Player p1(1, p1Score, difficultyMode), p2(2, p2Score, difficultyMode); // Create two player objects
+    Puck pk(difficultyMode); // Create puck object
+    renderStep(p1, p2, pk); // Draw the background, players, and puck to the screen
+    while (1)
+    {
+        // Gather player inputs
+        inputCheck(p1);
+        inputCheck(p2);
+        // Keep players on the board
+        checkPlayerBounds(p1);
+        checkPlayerBounds(p2);
+        // Check if players interact with puck and update puck
+        collisionCheck(p1, p2, pk);
+        checkPuckBounds(pk);
+        updatePuck(pk);
+        renderStep(p1, p2, pk); // Draw changes 
+        if (goalCheck(p1, p2, pk)) // If a goal is scored
+        {
+            LCD.Update();
+            Sleep(1200);
+            //  Update global score
+            scoreArray[0] = p1.score;
+            scoreArray[1] = p2.score;
+            break; // Move on to next round
+        }
+        LCD.Update();
+        Sleep(FRAME_TIME);
+    }
+}
+
+void renderStep(Player p1, Player p2, Puck pk) // Generate each frame based on difficulty mode and object positions
+{
+    // Clear the previous frame
     LCD.SetBackgroundColor(BLACK);
     LCD.Clear();
+    // Different difficulty backgrounds
     if (difficulty == 1){
-        bg1.Draw(0, 0);
+        bg1.Draw(0, 0); // Blue
     }
     else if (difficulty == 2){
-        bg3.Draw(0,0);
+        bg3.Draw(0,0); // Red
     }
     table2.Draw(0, 0);
     // Player 1 Draw
     LCD.SetFontColor(p1.color1);
-    LCD.DrawCircle(p1.x, p1.y, PLAYER_RADIUS);
+    LCD.DrawCircle(p1.x, p1.y, RADIUS);
     LCD.SetFontColor(p1.color2);
-    LCD.FillCircle(p1.x, p1.y, PLAYER_RADIUS);
+    LCD.FillCircle(p1.x, p1.y, RADIUS);
     // Player 2 Draw
     LCD.SetFontColor(p2.color1);
-    LCD.DrawCircle(p2.x, p2.y, PLAYER_RADIUS);
+    LCD.DrawCircle(p2.x, p2.y, RADIUS);
     LCD.SetFontColor(p2.color2);
-    LCD.FillCircle(p2.x, p2.y, PLAYER_RADIUS);
+    LCD.FillCircle(p2.x, p2.y, RADIUS);
     // Puck Draw
     LCD.SetFontColor(pk.color1);
-    LCD.DrawCircle(pk.x, pk.y, PLAYER_RADIUS);
+    LCD.DrawCircle(pk.x, pk.y, RADIUS);
     LCD.SetFontColor(pk.color2);
-    LCD.FillCircle(pk.x, pk.y, PLAYER_RADIUS);
+    LCD.FillCircle(pk.x, pk.y, RADIUS);
     // Scoreboard draw
     LCD.SetFontColor(0xe33b3b);
     LCD.SetFontScale(1.2);
     LCD.WriteAt(p1.score, 125, 24);
     LCD.WriteAt(p2.score, 180, 24);
 }
-void inputCheck(Player &p)
+
+void inputCheck(Player &p) // Allow keyboard input to affect player position
 {
-    if (p.controlMode == 1)
+    if (p.controlMode == 1) // WASD keys (Player 1)
     {
         if (Keyboard.isPressed(KEY_D))
         {
@@ -410,14 +402,14 @@ void inputCheck(Player &p)
         }
         if (Keyboard.isPressed(KEY_W) || Keyboard.isPressed(KEY_A) || Keyboard.isPressed(KEY_S) || Keyboard.isPressed(KEY_D))
         {
-            p.moving = true;
+            p.isMoving = true;
         }
         else
         {
-            p.moving = false;
+            p.isMoving = false;
         }
     }
-    else if (p.controlMode == 2)
+    else if (p.controlMode == 2) // Arrow keys (Player 2)
     {
         if (Keyboard.isPressed(KEY_LEFT))
         {
@@ -437,137 +429,138 @@ void inputCheck(Player &p)
         }
     }
 }
-bool checkPlayerBounds(Player &p)
-{
 
-    if (p.y > 168)
+void checkPlayerBounds(Player &p) // Check if player is colliding with walls and preventing them from leaving field of play
+{
+    // Y-bounds for both players
+    if (p.y > 168) // Too low
     {
         p.y = 168;
     }
-    else if (p.y < 71)
+    else if (p.y < 71) // Too high
     {
         p.y = 71;
     }
 
-    if (p.playerNum == 1)
+    if (p.playerNum == 1) // Player 1 x-bounds
     {
-        if (p.x > 153)
+        if (p.x > 153) // Too far right
         {
             p.x = 153;
         }
-        else if (p.x < 55)
+        else if (p.x < 55) // Too far left
         {
             p.x = 55;
         }
     }
-    else if (p.playerNum == 2)
+    else if (p.playerNum == 2) // Player 2 x-bounds 
     {
-        if (p.x > 264)
+        if (p.x > 264) // Too far right
         {
             p.x = 264;
         }
-        else if (p.x < 166)
+        else if (p.x < 166) // Too far left
         {
             p.x = 166;
         }
     }
 }
 
-void collisionCheck(Player &p1, Player &p2, Puck &pk)
+void collisionCheck(Player &p1, Player &p2, Puck &pk) // Check if either player is interacting with puck and adjust puck velocity accordingly
 {
-    int d = PLAYER_RADIUS * 2; // Theoretical diameter between puck and player
-
-    if (pow(p1.x - pk.x, 2) + pow(p1.y - pk.y, 2) <= pow(d, 2))
+    int distance = RADIUS * 2; // Distance between puck and player
+    if (pow(p1.x - pk.x, 2) + pow(p1.y - pk.y, 2) <= pow(distance, 2)) // Is player 1 touching puck?
     {
-        float collisionVector[2] = {pk.x - p1.x, pk.y - p1.y};
-        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
-        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
-        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
+        float collisionVector[2] = {pk.x - p1.x, pk.y - p1.y}; // Get the distance between player 1 and puck {x, y}
+        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]}; // Add the distance vector to puck's current velocity vector (this is the puck's new direction)
+        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2)); // Magnitude of puck's new velocity
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude}; // Turn puck's velocity into a unit vector
+        // Set the magnitude of puck's velocity (speed)
         pk.velocity[0] = combinedUnitVector[0] * pk.speed;
         pk.velocity[1] = combinedUnitVector[1] * pk.speed;
     }
-    if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(d, 2))
+    if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(distance, 2)) // Is player 2 touching puck?
     {
-        float collisionVector[2] = {pk.x - p2.x, pk.y - p2.y};
-        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]};
-        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2));
-        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};
+        float collisionVector[2] = {pk.x - p2.x, pk.y - p2.y}; // Get the distance between player 2 and the puck {x, y}
+        float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]}; // Add the distance vector to puck's current velocity vector (this is the puck's new direction)
+        float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2)); // Magnitude of puck's new velocity
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};  // Turn puck's velocity into a unit vector
+        // Set the magnitude of puck's velocity (speed)
         pk.velocity[0] = combinedUnitVector[0] * pk.speed;
         pk.velocity[1] = combinedUnitVector[1] * pk.speed;
     }
 }
-void checkPuckBounds(Puck &pk)
+
+void checkPuckBounds(Puck &pk) // Check if the puck is colliding a wall and reflect puck's velocity accordingly
 {
-    // reflection on x
-    if (pk.x > 264)
+    // X-axis
+    if (pk.x > 264) // Right wall
     {
         pk.x = 264;
-        pk.velocity[0] *= -0.95;
+        pk.velocity[0] *= -0.95; // Small loss in speed from bounce
     }
-    else if (pk.x < 55)
+    else if (pk.x < 55) // Left wall
     {
         pk.x = 55;
-        pk.velocity[0] *= -0.95;
+        pk.velocity[0] *= -0.95; // Small loss in speed from bounce
     }
-    // reflection on y
-    if (pk.y > 168)
+    // Y-axis
+    if (pk.y > 168) // Bottom wall
     {
         pk.y = 168;
-        pk.velocity[1] *= -0.95;
+        pk.velocity[1] *= -0.95; // Small loss in speed from bounce
     }
-    else if (pk.y < 71)
+    else if (pk.y < 71) // Top wall
     {
         pk.y = 71;
-        pk.velocity[1] *= -0.95;
+        pk.velocity[1] *= -0.95; // Small loss in speed from bounce
     }
 }
 
-void updatePuck(Puck &pk)
+bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been scored and if any player has won the round (earned 5 points). Returns true if a point has been scored, false if not
 {
+    if (pk.y < 138 && pk.y > 101) // Is the puck's Y-coordinate within the goal?
+    {
+        LCD.SetFontScale(0.8);
+        if (pk.x < 56) // In player 1's goal
+        {
+            p2.score += 1;
+            renderStep(p1, p2, pk); //Redraw frame with new scores
+            LCD.SetFontColor(p2.color2);
+            LCD.WriteAt("+1 point to P2", 20, 194);
+            if (p2.score >= 5) // Player 2 has won
+            {
+                winArray[1] += 1; // Update number of wins
+                LCD.SetFontScale(1.3);
+                LCD.WriteAt("Game over, P2 wins", 5, 100);
+            }
+            return true; // A point has been scored
+        }
+        else if (pk.x > 260)  // In player 2's goal
+        {
+            p1.score += 1;
+            renderStep(p1, p2, pk); //Redraw frame with new scores
+            LCD.SetFontColor(p1.color2);
+            LCD.WriteAt("+1 point to P1", 20, 194);
+            if (p1.score >= 5) // Player 1 has won
+            {
+                winArray[0] += 1; // Update number of wins
+                LCD.SetFontScale(1.3);
+                LCD.WriteAt("Game over, P1 wins", 5, 100);
+            }
+            return true; // A point has been scored
+        }
+    }
+    return false; // A point has not been scored
+}
+
+void updatePuck(Puck &pk) // Update puck position and velocity
+{
+    // Update puck location based on velocity
     pk.x = round(pk.x + pk.velocity[0]);
     pk.y = round(pk.y + pk.velocity[1]);
+    // Reduce velocity (friction)
     pk.velocity[0] *= 0.995;
     pk.velocity[1] *= 0.995;
 }
 
-// goalCheck determines whether the puck is touching a goal region,
-// and awards points based on which goal was touched.
-// Additionally, goalCheck determines if either player has obtained
-// enough points to end the round
-bool goalCheck(Player &p1, Player &p2, Puck &pk)
-{
-    if (pk.y < 138 && pk.y > 101)
-    {
-        LCD.SetFontScale(0.8);
-        if (pk.x < 56)
-        {
-            p2.score += 1;
-            renderStep(p1, p2, pk); //Redraw with new scores
-            LCD.SetFontColor(p2.color2);
-            LCD.WriteAt("+1 point to P2", 20, 194);
-            
-            if (p2.score >= 5)
-            {
-                LCD.SetFontScale(1.3);
-                winArray[1] += 1;
-                LCD.WriteAt("Game over, P2 wins", 5, 100);
-            }
-            return true;
-        }
-        else if (pk.x > 260)
-        {
-            p1.score += 1;
-            renderStep(p1, p2, pk); //Redraw with new scores
-            LCD.SetFontColor(p1.color2);
-            LCD.WriteAt("+1 point to P1", 20, 194);
-            if (p1.score >= 5)
-            {
-                winArray[0] += 1;
-                LCD.SetFontScale(1.3);
-                LCD.WriteAt("Game over, P1 wins", 5, 100);
-            }
-            return true;
-        }
-    }
-    return false;
-}
