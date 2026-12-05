@@ -9,7 +9,7 @@ using namespace std;
 // Fun Electronic Hockey pre-release version
 // Written by Ornob Amin and Yash Patel
 
-#define FRAME_TIME 15 // Duration of 1 frame (ms)
+#define FRAME_TIME 5 // Duration of 1 frame (ms)
 #define RADIUS 5 // Radius of player and puck sprite (px)
 
 // Image declarations (not all in use)
@@ -57,8 +57,7 @@ public:
     int speed;
     int playerNum; // 1: player 1, 2: player 2
     int controlMode; // 1: WASD, 2: Arrow keys
-    int color1;
-    int color2;
+    int color;
     Player(int number, int playerScore, int mode)
     {
         score = playerScore; // Setting the player score
@@ -70,8 +69,7 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 1; // Player 1 is set to use WASD
-            color1 = 0xc0e2ed; // Edge color
-            color2 = 0x5d8c9c; // Fill color 
+            color = 0x5d8c9c; 
         }
         else if (number == 2) // Player 2
         {
@@ -79,16 +77,18 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 2; // Player 2 is set to use Arrow Keys
-            color1 = 0xedc0cb; // Edge color
-            color2 = 0x9c5d7d; // Fill color
+            color = 0x9c5d7d;
         }
 
         // Mode settings
         if (mode == 1){ // Easy mode
-            speed = 4;
+            speed = 1;
         }
         else if (mode == 2){ // Hard mode
-            speed = 6;
+            speed = 2;
+        }
+        else if (mode == 3){ // Hard mode
+            speed = 3;
         }
     }
 };
@@ -99,8 +99,7 @@ public:
     int x;
     int y;
     int speed;
-    int color1 = 0x292929; // Edge color
-    int color2 = 0x636363; // Fill color
+    int color = 0x636363;
     float velocity[2] = {0, 0}; // {Vx, Vy}
     Puck(int mode)
     {
@@ -108,11 +107,15 @@ public:
         y = 120;
         if (mode == 1) // Easy mode
         { 
-            speed = 5;
+            speed = 3;
         }
         else if (mode == 2) // Hard mode
         {
-            speed = 10;
+            speed = 4;
+        }
+        else if (mode == 3) // Hard mode
+        {
+            speed = 5;
         }
     }
 };
@@ -165,18 +168,36 @@ int introScreen() // Creates intro screen
     // Draw the intro screen
     LCD.Clear();
     bg1.Draw(0, 0);
-    LCD.SetFontColor(0xc7db76);
-    LCD.SetFontScale(1.2);
-    LCD.WriteAt("Fun Electronic Hockey", 15, 30);
     // Create buttons
+    LCD.SetFontColor(0x0C1A31);
+    LCD.FillRectangle(30, 70, 120, 60);
+    LCD.FillRectangle(170, 70, 120, 60);
+    LCD.FillRectangle(30, 150, 120, 60);
+    LCD.FillRectangle(170, 150, 120, 60);
+    // Create text and button outline
+    LCD.SetFontScale(1.2);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Fun Electronic Hockey", 14, 27);
+    // Real Text
+    LCD.SetFontColor(0xc7db76);
+    LCD.WriteAt("Fun Electronic Hockey", 15, 28);
     LCD.SetFontScale(0.8);
-    LCD.DrawRectangle(30, 70, 120, 60);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Play", 39, 79);
+    LCD.WriteAt("Controls", 179, 79);
+    LCD.WriteAt("Statistics", 39, 159);
+    LCD.WriteAt("Credits", 179, 159);
+    // Real Text and box outlines
+    LCD.SetFontColor(0xc7db76);
+    LCD.DrawRectangle(31, 71, 118, 58);
     LCD.WriteAt("Play", 40, 80);
-    LCD.DrawRectangle(170, 70, 120, 60);
+    LCD.DrawRectangle(171, 71, 118, 58);
     LCD.WriteAt("Controls", 180, 80);
-    LCD.DrawRectangle(30, 150, 120, 60);
+    LCD.DrawRectangle(31, 151, 118, 58);
     LCD.WriteAt("Statistics", 40, 160);
-    LCD.DrawRectangle(170, 150, 120, 60);
+    LCD.DrawRectangle(171, 151, 118, 58);
     LCD.WriteAt("Credits", 180, 160);
     // Player interaction
     int touchX, touchY;
@@ -206,17 +227,40 @@ int difficultyScreen() // Creates difficulty selection screen. Returns the diffi
 {
     // Draw difficulty selection screen
     LCD.Clear();
-    bg3.Draw(0, 0);
-    LCD.SetFontColor(0xc7db76);
+    bg1.Draw(0, 0);
     LCD.SetFontScale(1.2);
-    LCD.WriteAt("Select your difficulty", 15, 30);
-    // Create buttons
+    // Text shadow
+    LCD.SetFontColor(0x00000);
+    LCD.WriteAt("Select your difficulty", 4, 27);
     LCD.SetFontColor(0xc7db76);
+    LCD.WriteAt("Select your difficulty", 5, 28);
+    // Create buttons
     LCD.SetFontScale(0.8);
-    LCD.DrawRectangle(30, 70, 120, 60);
+    // Easy
+    LCD.SetFontColor(0x0C1A31);
+    LCD.FillRectangle(30, 70, 120, 60);
+    // Medium
+    LCD.SetFontColor(0x0C3117);
+    LCD.FillRectangle(170, 70, 120, 60);
+    // Hard
+    LCD.SetFontColor(0x310C12);
+    LCD.FillRectangle(100, 150, 120, 60);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Easy", 39, 79);
+    LCD.WriteAt("Medium", 179, 79);
+    LCD.WriteAt("Hard", 109, 159);
+    // Create text and outlines
+    LCD.SetFontColor(0xc7db76);
+    // Easy
+    LCD.DrawRectangle(31, 71, 118, 58);
     LCD.WriteAt("Easy", 40, 80);
-    LCD.DrawRectangle(170, 70, 120, 60);
-    LCD.WriteAt("Hard", 180, 80);
+    // Medium
+    LCD.DrawRectangle(171, 71, 118, 58);
+    LCD.WriteAt("Medium", 180, 80);
+    // Hard
+    LCD.DrawRectangle(101, 151, 118, 58);
+    LCD.WriteAt("Hard", 110, 160);
     // Player interaction
     int touchX, touchY;
     // Wait for player to click
@@ -231,25 +275,39 @@ int difficultyScreen() // Creates difficulty selection screen. Returns the diffi
     {
         return 2; // Hard mode
     }
+    else if (touchX > 100 && touchX < 230 && touchY > 150 && touchY < 210)
+    {
+        return 3; // Hard mode
+    }
 }
 
 void controlsScreen() // Creates controls screen
 {
     // Draw controls screen
     LCD.Clear();
-    bg2.Draw(0, 0);
-    LCD.SetFontColor(0xc7db76);
+    bg1.Draw(0, 0);
     LCD.SetFontScale(1.2);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Controls", 14, 29);
+    // Text
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Controls", 15, 30);
     LCD.SetFontScale(0.8);
-    LCD.WriteAt("The goal of the game is to", 15, 55);
-    LCD.WriteAt("score 5 points by pushing the", 15, 70);
-    LCD.WriteAt("puck into the opponent's goal.", 15, 85);
-    LCD.WriteAt("Player 1: Use WASD to move mallet.", 15, 120);
-    LCD.WriteAt("Player 2: Use Arrow Keys to move", 15, 140);
-    LCD.WriteAt("mallet.", 15, 160);
-
+    // Body text
+    LCD.SetFontColor(0xc7db76);
+    LCD.WriteAt("The goal of the game is to", 20, 55);
+    LCD.WriteAt("score 5 points by pushing the", 20, 70);
+    LCD.WriteAt("puck into the opponent's goal.", 20, 85);
+    LCD.WriteAt("Player 1: Use WASD to move mallet.", 20, 120);
+    LCD.WriteAt("Player 2: Use Arrow Keys to move", 20, 140);
+    LCD.WriteAt("mallet.", 20, 160);
+    // Text shadow
     LCD.SetFontScale(1);
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Touch screen to exit.", 14, 179);
+    // Text
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
@@ -264,8 +322,12 @@ void statisticsScreen() // Creates statistics screen
     // Draw statistics screen
     LCD.Clear();
     bg3.Draw(0, 0);
-    LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Statistics", 14, 29);
+    // Text
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Statistics", 15, 30);
     LCD.SetFontScale(0.8);
     statFile.seekg(0, fstream::beg);
@@ -278,6 +340,9 @@ void statisticsScreen() // Creates statistics screen
     LCD.WriteAt(p2Str, 15, 75);
 
     LCD.SetFontScale(1);
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Touch screen to exit.", 14, 179);
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
@@ -292,8 +357,12 @@ void creditsScreen() // Creates credits screen
     // Draw credits screen
     LCD.Clear();
     bg3.Draw(0, 0);
-    LCD.SetFontColor(0xc7db76);
     LCD.SetFontScale(1.2);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Credits", 14, 29);
+    // Text
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Credits", 15, 30);
     LCD.SetFontScale(0.8);
     LCD.WriteAt("Fun Electronic Hockey was", 15, 65);
@@ -301,6 +370,11 @@ void creditsScreen() // Creates credits screen
     LCD.WriteAt("and Ornob Amin.", 15, 95);
 
     LCD.SetFontScale(1);
+    // Text shadow
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Touch screen to exit.", 14, 179);
+    // Text
+    LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
     // Player interaction
     int touchX, touchY;
@@ -320,6 +394,7 @@ void newRound(int p1Score, int p2Score, int difficultyMode) // Runs one round of
     renderStep(p1, p2, pk); // Draw the background, players, and puck to the screen
     while (1)
     {
+        
         // Gather player inputs
         inputCheck(p1);
         inputCheck(p2);
@@ -341,6 +416,7 @@ void newRound(int p1Score, int p2Score, int difficultyMode) // Runs one round of
             break; // Move on to next round
         }
         LCD.Update();
+        collisionCheck(p1, p2, pk); // Check if players interact with puck
         Sleep(FRAME_TIME);
     }
 }
@@ -355,23 +431,20 @@ void renderStep(Player p1, Player p2, Puck pk) // Generate each frame based on d
         bg1.Draw(0, 0); // Blue
     }
     else if (difficulty == 2){
+        bg2.Draw(0,0); // Red
+    }
+    else if (difficulty == 3){
         bg3.Draw(0,0); // Red
     }
     table2.Draw(0, 0);
     // Player 1 Draw
-    LCD.SetFontColor(p1.color1);
-    LCD.DrawCircle(p1.x, p1.y, RADIUS);
-    LCD.SetFontColor(p1.color2);
+    LCD.SetFontColor(p1.color);
     LCD.FillCircle(p1.x, p1.y, RADIUS);
     // Player 2 Draw
-    LCD.SetFontColor(p2.color1);
-    LCD.DrawCircle(p2.x, p2.y, RADIUS);
-    LCD.SetFontColor(p2.color2);
+    LCD.SetFontColor(p2.color);
     LCD.FillCircle(p2.x, p2.y, RADIUS);
     // Puck Draw
-    LCD.SetFontColor(pk.color1);
-    LCD.DrawCircle(pk.x, pk.y, RADIUS);
-    LCD.SetFontColor(pk.color2);
+    LCD.SetFontColor(pk.color);
     LCD.FillCircle(pk.x, pk.y, RADIUS);
     // Scoreboard draw
     LCD.SetFontColor(0xe33b3b);
@@ -444,9 +517,9 @@ void checkPlayerBounds(Player &p) // Check if player is colliding with walls and
 
     if (p.playerNum == 1) // Player 1 x-bounds
     {
-        if (p.x > 153) // Too far right
+        if (p.x > 150) // Too far right
         {
-            p.x = 153;
+            p.x = 150;
         }
         else if (p.x < 55) // Too far left
         {
@@ -459,9 +532,9 @@ void checkPlayerBounds(Player &p) // Check if player is colliding with walls and
         {
             p.x = 264;
         }
-        else if (p.x < 166) // Too far left
+        else if (p.x < 170) // Too far left
         {
-            p.x = 166;
+            p.x = 170;
         }
     }
 }
@@ -526,12 +599,13 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
         {
             p2.score += 1;
             renderStep(p1, p2, pk); //Redraw frame with new scores
-            LCD.SetFontColor(p2.color2);
+            LCD.SetFontColor(p2.color);
             LCD.WriteAt("+1 point to P2", 20, 194);
             if (p2.score >= 5) // Player 2 has won
             {
                 winArray[1] += 1; // Update number of wins
-                LCD.SetFontScale(1.3);
+                LCD.SetFontScale(1.4);
+                LCD.SetFontColor(0x000000);
                 LCD.WriteAt("Game over, P2 wins", 5, 100);
             }
             return true; // A point has been scored
@@ -540,12 +614,13 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
         {
             p1.score += 1;
             renderStep(p1, p2, pk); //Redraw frame with new scores
-            LCD.SetFontColor(p1.color2);
+            LCD.SetFontColor(p1.color);
             LCD.WriteAt("+1 point to P1", 20, 194);
             if (p1.score >= 5) // Player 1 has won
             {
                 winArray[0] += 1; // Update number of wins
-                LCD.SetFontScale(1.3);
+                LCD.SetFontScale(1.4);
+                LCD.SetFontColor(0x000000);
                 LCD.WriteAt("Game over, P1 wins", 5, 100);
             }
             return true; // A point has been scored
