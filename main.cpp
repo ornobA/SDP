@@ -91,13 +91,13 @@ public:
 
         // Mode settings
         if (mode == 1){ // Easy mode
-            speed = 1.5;
+            speed = 1;
         }
         else if (mode == 2){ // Hard mode
             speed = 2;
         }
         else if (mode == 3){ // Hard mode
-            speed = 2.5;
+            speed = 3;
         }
     }
 };
@@ -116,7 +116,7 @@ public:
         y = 120;
         if (mode == 1) // Easy mode
         { 
-            speed = 3.5;
+            speed = 3;
         }
         else if (mode == 2) // Hard mode
         {
@@ -124,7 +124,7 @@ public:
         }
         else if (mode == 3) // Hard mode
         {
-            speed = 4.5;
+            speed = 5;
         }
     }
 };
@@ -136,13 +136,16 @@ int main()
     {
         introScreenLoop(); // Intro screen
         difficulty = difficultyScreen(); // Get difficulty
-        // Reset player scores
-        scoreArray[0] = scoreArray[1] = 0;
+        scoreArray[0] = scoreArray[1] = 0; // Reset player scores
+        winner = -1; // Reset winner
         while(scoreArray[0] < 5 && scoreArray[1] < 5){ // Loop until either player scores 5 points
             newRound(scoreArray[0], scoreArray[1], difficulty); // Gameplay loop
         }
     }
     while (!saveData()); // Program ends if saving encounters an error
+    LCD.Clear();
+    LCD.SetFontColor(0xFF0000);
+    LCD.SetFontScale(1);
     LCD.WriteLine("Error: Unable to save file. Closing program...");
     Sleep(2000);
 }
@@ -330,10 +333,9 @@ void controlsScreen() // Creates controls screen
 void statisticsScreen() // Creates statistics screen
 {
     // File management
-    statFile.open("statistics.txt", ios::in);
-    statFile.seekg(0);
+    statFile.open("statistics.txt", ios::in); // Open file for reading
     statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1];
-    statFile.close();
+    statFile.close(); // Close file to free system resources and prevent errors in saveData
 
     // Draw statistics screen
     LCD.Clear();
@@ -453,10 +455,15 @@ void newRound(int p1Score, int p2Score, int difficultyMode) // Runs one round of
         if (goalCheck(p1, p2, pk)) // If a goal is scored
         {
             LCD.Update();
-            Sleep(1200);
             //  Update global score
             scoreArray[0] = p1.score;
             scoreArray[1] = p2.score;
+            // Pause game to allow for reading
+            Sleep(1500 - 250 * difficulty); // Faster intermission for more intense difficulties
+            if (winner != -1)
+            {
+                Sleep(1000); // Sleep an extra second if the game has been won
+            }
             break; // Move on to next round
         }
         LCD.Update();
@@ -586,23 +593,23 @@ void checkPlayerBounds(Player &p) // Check if player is colliding with walls and
 void collisionCheck(Player &p1, Player &p2, Puck &pk) // Check if either player is interacting with puck and adjust puck velocity accordingly
 {
     int distance = RADIUS * 2; // Distance between puck and player
-    if (pow(p1.x - pk.x, 2) + pow(p1.y - pk.y, 2) <= pow(distance, 2)) // Is player 1 touching puck?
+    if (pow(p1.x - pk.x, 2) + pow(p1.y - pk.y, 2) <= pow(distance, 2)) // Check if Player 1 has touched the puck
     {
-        float collisionVector[2] = {pk.x - p1.x, pk.y - p1.y}; // Get the distance between player 1 and puck {x, y}
+        float collisionVector[2] = {pk.x - p1.x, pk.y - p1.y}; // Get the distance between Player 1 and puck {x, y}
         float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]}; // Add the distance vector to puck's current velocity vector (this is the puck's new direction)
         float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2)); // Magnitude of puck's new velocity
-        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude}; // Turn puck's velocity into a unit vector
-        // Set the magnitude of puck's velocity (speed)
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude}; // Calculate unit vector of puck velocity
+        // Set the magnitude of puck velocity (speed)
         pk.velocity[0] = combinedUnitVector[0] * pk.speed;
         pk.velocity[1] = combinedUnitVector[1] * pk.speed;
     }
-    if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(distance, 2)) // Is player 2 touching puck?
+    if (pow(p2.x - pk.x, 2) + pow(p2.y - pk.y, 2) <= pow(distance, 2)) // Check if Player 2 has touched the puck
     {
-        float collisionVector[2] = {pk.x - p2.x, pk.y - p2.y}; // Get the distance between player 2 and the puck {x, y}
+        float collisionVector[2] = {pk.x - p2.x, pk.y - p2.y}; // Get the distance between Player 2 and the puck {x, y}
         float combinedVector[2] = {collisionVector[0] + pk.velocity[0], collisionVector[1] + pk.velocity[1]}; // Add the distance vector to puck's current velocity vector (this is the puck's new direction)
         float magnitude = sqrt(pow(combinedVector[0], 2) + pow(combinedVector[1], 2)); // Magnitude of puck's new velocity
-        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};  // Turn puck's velocity into a unit vector
-        // Set the magnitude of puck's velocity (speed)
+        float combinedUnitVector[2] = {combinedVector[0] / magnitude, combinedVector[1] / magnitude};  // Calculate unit vector of puck velocity
+        // Set the magnitude of puck velocity (speed)
         pk.velocity[0] = combinedUnitVector[0] * pk.speed;
         pk.velocity[1] = combinedUnitVector[1] * pk.speed;
     }
@@ -642,7 +649,7 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
         if (pk.x < 56) // In player 1's goal
         {
             p2.score += 1;
-            renderStep(p1, p2, pk); //Redraw frame with new scores
+            renderStep(p1, p2, pk); // Redraw frame with new scores
             LCD.SetFontColor(p2.color);
             LCD.WriteAt("+1 point to P2", 20, 194);
             if (p2.score >= 5) // Player 2 has won
@@ -687,14 +694,15 @@ void updatePuck(Puck &pk) // Update puck position and velocity
 
 bool saveData()
 {
-    statFile.seekg(0);
+    statFile.open("statistics.txt", ios::in); // Load file for reading
     // Obtain old persistent stat values
     if (statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1]){}
     else 
     {
         return false; // Failed to retrieve data
     }
-    statFile.close();
+    statFile.close(); // Close file
+
     // Increment wins based on round winner
     if (winner == 1)
     {
@@ -704,14 +712,17 @@ bool saveData()
     {
         winArrayCumulative[1] += 1;
     }
+
     // Increment score values for session and lifetime tracking
     scoreArraySession[0] += scoreArray[0];
     scoreArraySession[1] += scoreArray[1];
     scoreArrayCumulative[0] += scoreArray[0];
     scoreArrayCumulative[1] += scoreArray[1];
+
+    // File output
     statFile.open("statistics.txt", ios::out | ios::trunc); // Clears statistics file while opening with write permissions
     statFile << winArrayCumulative[0] << " " << winArrayCumulative[1] << endl;
     statFile << scoreArrayCumulative[0] << " " << scoreArrayCumulative[1] << endl;
-    statFile.close(); // Close file to free system resources
-    return true;
+    statFile.close(); // Close file to free system resources and prevent errors in statisticsScreen
+    return true; // Retrieved data successfully
 }
