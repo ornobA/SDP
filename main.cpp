@@ -1,3 +1,7 @@
+/* Fun Electronic Hockey pre-release version
+   Written by Ornob Amin and Yash Patel      */
+
+// Preprocessor directives
 #include <FEHLCD.h>
 #include <FEHImages.h>
 #include <FEHKeyboard.h>
@@ -6,9 +10,7 @@
 #include <fstream>
 using namespace std;
 
-// Fun Electronic Hockey pre-release version
-// Written by Ornob Amin and Yash Patel
-
+// Constants
 #define FRAME_TIME 5 // Duration of 1 frame (ms)
 #define RADIUS 5 // Radius of player and puck sprite (px)
 
@@ -17,7 +19,7 @@ FEHImage bg1("backgroundEasy.png"), bg2("backgroundMed.png"), bg3("backgroundHar
 FEHImage table1("onePlayerTable.png"), table2("twoPlayerTable.png"); //Tables
 
 // File declarations
-fstream statFile("winRecord.txt");
+fstream statFile;
 
 // Class prototypes
 class Player; // Player object
@@ -41,10 +43,17 @@ void checkPuckBounds(Puck &); // Check if the puck is colliding a wall and refle
 bool goalCheck(Player &, Player &, Puck &);  // Determine if a goal has been scored and if any player has won the round (earned 5 points). Returns true if a point has been scored, false if not
 void updatePuck(Puck &); // Update puck position and velocity
 
+// Post-round function prototypes
+bool saveData(); // Saves statistics to external file
+
 // Global variables
-int scoreArray[2] = {0, 0};
-int winArray[2] = {0, 0};
-int difficulty = 1;
+int scoreArray[2] = {0, 0}; // Score array for current round
+int scoreArraySession[2] = {0, 0}; // Score array for current session
+int scoreArrayCumulative[2]; // Lifetime score array
+int winArray[2] = {0, 0}; // Win array for current session
+int winArrayCumulative[2]; // Lifetime win array
+int winner; // Winner of previous round, 1 = Player 1, 2 = Player 2
+int difficulty = 1; // 1 = Easy, 2 = Medium, 3 = Hard
 
 // Class definitions
 class Player // Player object
@@ -55,8 +64,8 @@ public:
     bool isMoving;
     int score = 0;
     int speed;
-    int playerNum; // 1: player 1, 2: player 2
-    int controlMode; // 1: WASD, 2: Arrow keys
+    int playerNum; // 1 = Player 1, 2 = Player 2
+    int controlMode; // 1 = WASD, 2 = Arrow Keys
     int color;
     Player(int number, int playerScore, int mode)
     {
@@ -82,13 +91,13 @@ public:
 
         // Mode settings
         if (mode == 1){ // Easy mode
-            speed = 1;
+            speed = 1.5;
         }
         else if (mode == 2){ // Hard mode
             speed = 2;
         }
         else if (mode == 3){ // Hard mode
-            speed = 3;
+            speed = 2.5;
         }
     }
 };
@@ -107,7 +116,7 @@ public:
         y = 120;
         if (mode == 1) // Easy mode
         { 
-            speed = 3;
+            speed = 3.5;
         }
         else if (mode == 2) // Hard mode
         {
@@ -115,7 +124,7 @@ public:
         }
         else if (mode == 3) // Hard mode
         {
-            speed = 5;
+            speed = 4.5;
         }
     }
 };
@@ -123,18 +132,19 @@ public:
 // Function definitions
 int main()
 {
-    while(true){ // Loop forever
+    do
+    {
         introScreenLoop(); // Intro screen
         difficulty = difficultyScreen(); // Get difficulty
+        // Reset player scores
+        scoreArray[0] = scoreArray[1] = 0;
         while(scoreArray[0] < 5 && scoreArray[1] < 5){ // Loop until either player scores 5 points
             newRound(scoreArray[0], scoreArray[1], difficulty); // Gameplay loop
         }
-        // Updating stats in external file
-        statFile << 0 << " " << winArray[0] << " " << winArray[1] << endl; 
-        statFile << 1 << " " << scoreArray[0] << " " << scoreArray[1] << endl;
-        scoreArray[0] = 0;
-        scoreArray[1] = 0;
     }
+    while (!saveData()); // Program ends if saving encounters an error
+    LCD.WriteLine("Error: Unable to save file. Closing program...");
+    Sleep(2000);
 }
 
 // Pre-round function definitions
@@ -202,8 +212,8 @@ int introScreen() // Creates intro screen
     // Player interaction
     int touchX, touchY;
     // Wait for player to click
-    while (!LCD.Touch(&touchX, &touchY)){}
     while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
 
     if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
     {
@@ -264,8 +274,8 @@ int difficultyScreen() // Creates difficulty selection screen. Returns the diffi
     // Player interaction
     int touchX, touchY;
     // Wait for player to click
-    while (!LCD.Touch(&touchX, &touchY)){}
     while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
 
     if (touchX > 30 && touchX < 150 && touchY > 70 && touchY < 130)
     {
@@ -312,43 +322,77 @@ void controlsScreen() // Creates controls screen
     // Player interaction
     int touchX, touchY;
     // Wait for player to click
-    while (!LCD.Touch(&touchX, &touchY)){}
     while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
     introScreen(); // Return to intro screen
 }
 
 void statisticsScreen() // Creates statistics screen
 {
+    // File management
+    statFile.open("statistics.txt", ios::in);
+    statFile.seekg(0);
+    statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1];
+    statFile.close();
+
     // Draw statistics screen
     LCD.Clear();
     bg3.Draw(0, 0);
-    LCD.SetFontScale(1.2);
-    // Text shadow
-    LCD.SetFontColor(0x000000);
-    LCD.WriteAt("Statistics", 14, 29);
-    // Text
-    LCD.SetFontColor(0xc7db76);
-    LCD.WriteAt("Statistics", 15, 30);
-    LCD.SetFontScale(0.8);
-    statFile.seekg(0, fstream::beg);
-    char gamesWon[2];
-    statFile.read(gamesWon, 2);
-    // Display statistics
-    string p1Str = "Player 1 has won "s + gamesWon[0]  + " games."s;
-    string p2Str = "Player 2 has won "s + gamesWon[1]  + " games."s;
-    LCD.WriteAt(p1Str, 15, 60);
-    LCD.WriteAt(p2Str, 15, 75);
 
+    // Text shadow
+    LCD.SetFontScale(1.2);
+    LCD.SetFontColor(0x000000);
+    LCD.WriteAt("Statistics", 14, 9);
     LCD.SetFontScale(1);
+    LCD.WriteAt("Rounds won:", 14, 34);
+    LCD.WriteAt("Goals scored:", 14, 99);
+    LCD.WriteAt("P1", 169, 34);
+    LCD.WriteAt("P2", 219, 34);
     LCD.SetFontColor(0x000000);
     LCD.WriteAt("Touch screen to exit.", 14, 179);
+
+    // Text
+    LCD.SetFontScale(1.2);
+    LCD.SetFontColor(0xc7db76);
+    LCD.WriteAt("Statistics", 15, 10);
+    LCD.SetFontScale(1);
+    LCD.SetFontColor(0xebae34);
+    LCD.WriteAt("Rounds won:", 15, 35);
+    LCD.SetFontColor(0x67d93b);
+    LCD.WriteAt("Goals scored:", 15, 100);
+    LCD.SetFontColor(0x5d8c9c);
+    LCD.WriteAt("P1", 170, 35);
+    LCD.SetFontColor(0x9c5d7d);
+    LCD.WriteAt("P2", 220, 35);
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
+
+    // Display statistics
+    LCD.SetFontColor(0xffffff);
+    LCD.WriteAt(to_string(winArrayCumulative[0]), 175, 55);
+    LCD.WriteAt(to_string(winArrayCumulative[1]), 225, 55);
+    LCD.WriteAt(to_string(winArray[0]), 175, 75);
+    LCD.WriteAt(to_string(winArray[1]), 225, 75);
+    LCD.WriteAt(to_string(scoreArrayCumulative[0]), 175, 120);
+    LCD.WriteAt(to_string(scoreArrayCumulative[1]), 225, 120);
+    LCD.WriteAt(to_string(scoreArraySession[0]), 175, 140);
+    LCD.WriteAt(to_string(scoreArraySession[1]), 225, 140);
+    LCD.WriteAt(to_string(scoreArray[0]), 175, 160);
+    LCD.WriteAt(to_string(scoreArray[1]), 225, 160);
+    LCD.SetFontScale(0.8);
+    LCD.WriteAt("Total:", 20, 55);
+    LCD.WriteAt("This session:", 20, 75);
+    LCD.WriteAt("Total:", 20, 120);
+    LCD.WriteAt("This session:", 20, 140);
+    LCD.WriteAt("Last Round:", 20, 160);
+
     // Player interaction
     int touchX, touchY;
+
     // Wait for player to click
-    while (!LCD.Touch(&touchX, &touchY)){}
+
     while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
     introScreen(); // Return to intro screen
 }
 
@@ -379,8 +423,8 @@ void creditsScreen() // Creates credits screen
     // Player interaction
     int touchX, touchY;
     // Wait for player to click
-    while (!LCD.Touch(&touchX, &touchY)){}
     while (LCD.Touch(&touchX, &touchY)){}
+    while (!LCD.Touch(&touchX, &touchY)){}
     introScreen(); // Return to intro screen
 }
 
@@ -517,9 +561,9 @@ void checkPlayerBounds(Player &p) // Check if player is colliding with walls and
 
     if (p.playerNum == 1) // Player 1 x-bounds
     {
-        if (p.x > 150) // Too far right
+        if (p.x > 151) // Too far right
         {
-            p.x = 150;
+            p.x = 151;
         }
         else if (p.x < 55) // Too far left
         {
@@ -532,9 +576,9 @@ void checkPlayerBounds(Player &p) // Check if player is colliding with walls and
         {
             p.x = 264;
         }
-        else if (p.x < 170) // Too far left
+        else if (p.x < 169) // Too far left
         {
-            p.x = 170;
+            p.x = 169;
         }
     }
 }
@@ -604,6 +648,7 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
             if (p2.score >= 5) // Player 2 has won
             {
                 winArray[1] += 1; // Update number of wins
+                winner = 2;
                 LCD.SetFontScale(1.4);
                 LCD.SetFontColor(0x000000);
                 LCD.WriteAt("Game over, P2 wins", 5, 100);
@@ -619,6 +664,7 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
             if (p1.score >= 5) // Player 1 has won
             {
                 winArray[0] += 1; // Update number of wins
+                winner = 1;
                 LCD.SetFontScale(1.4);
                 LCD.SetFontColor(0x000000);
                 LCD.WriteAt("Game over, P1 wins", 5, 100);
@@ -639,3 +685,33 @@ void updatePuck(Puck &pk) // Update puck position and velocity
     pk.velocity[1] *= 0.995;
 }
 
+bool saveData()
+{
+    statFile.seekg(0);
+    // Obtain old persistent stat values
+    if (statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1]){}
+    else 
+    {
+        return false; // Failed to retrieve data
+    }
+    statFile.close();
+    // Increment wins based on round winner
+    if (winner == 1)
+    {
+        winArrayCumulative[0] += 1;   
+    }
+    else if (winner == 2)
+    {
+        winArrayCumulative[1] += 1;
+    }
+    // Increment score values for session and lifetime tracking
+    scoreArraySession[0] += scoreArray[0];
+    scoreArraySession[1] += scoreArray[1];
+    scoreArrayCumulative[0] += scoreArray[0];
+    scoreArrayCumulative[1] += scoreArray[1];
+    statFile.open("statistics.txt", ios::out | ios::trunc); // Clears statistics file while opening with write permissions
+    statFile << winArrayCumulative[0] << " " << winArrayCumulative[1] << endl;
+    statFile << scoreArrayCumulative[0] << " " << scoreArrayCumulative[1] << endl;
+    statFile.close(); // Close file to free system resources
+    return true;
+}
