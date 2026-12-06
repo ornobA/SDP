@@ -142,8 +142,8 @@ int main()
             newRound(scoreArray[0], scoreArray[1], difficulty); // Gameplay loop
         }
     }
-    while (!saveData()); // Program ends if saving encounters an error
-    LCD.Clear();
+    while (saveData()); // Program ends if saving encounters an error
+    LCD.Clear(); // This code only runs if a save error occurs
     LCD.SetFontColor(0xFF0000);
     LCD.SetFontScale(1);
     LCD.WriteLine("Error: Unable to save file. Closing program...");
