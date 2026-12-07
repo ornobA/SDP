@@ -59,9 +59,8 @@ int difficulty = 1; // 1 = Easy, 2 = Medium, 3 = Hard
 class Player // Player object
 {
 public:
-    int x;
-    int y;
-    bool isMoving;
+    float x;
+    float y;
     int score = 0;
     int speed;
     int playerNum; // 1 = Player 1, 2 = Player 2
@@ -107,8 +106,8 @@ public:
 class Puck // Puck object
 {
 public:
-    int x;
-    int y;
+    float x;
+    float y;
     int speed;
     int color = 0x532821; // Dark brown
     int centerColor = 0xb75a49; // Light brown
@@ -525,14 +524,6 @@ void inputCheck(Player &p) // Allow keyboard input to affect player position
         {
             p.y += p.speed;
         }
-        if (Keyboard.isPressed(KEY_W) || Keyboard.isPressed(KEY_A) || Keyboard.isPressed(KEY_S) || Keyboard.isPressed(KEY_D))
-        {
-            p.isMoving = true;
-        }
-        else
-        {
-            p.isMoving = false;
-        }
     }
     else if (p.controlMode == 2) // Arrow keys (Player 2)
     {
@@ -686,8 +677,8 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
 void updatePuck(Puck &pk) // Update puck position and velocity
 {
     // Update puck location based on velocity
-    pk.x = round(pk.x + pk.velocity[0]);
-    pk.y = round(pk.y + pk.velocity[1]);
+    pk.x = pk.x + pk.velocity[0];
+    pk.y = pk.y + pk.velocity[1];
     // Reduce velocity (friction)
     pk.velocity[0] *= 0.995;
     pk.velocity[1] *= 0.995;
