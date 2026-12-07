@@ -44,7 +44,7 @@ bool goalCheck(Player &, Player &, Puck &);  // Determine if a goal has been sco
 void updatePuck(Puck &); // Update puck position and velocity
 
 // Post-round function prototypes
-bool saveData(); // Saves statistics to external file
+void saveData(); // Saves statistics to external file
 
 // Global variables
 int scoreArray[2] = {0, 0}; // Score array for current round
@@ -135,7 +135,7 @@ public:
 // Function definitions
 int main()
 {
-    do
+    while (1)
     {
         introScreenLoop(); // Intro screen
         difficulty = difficultyScreen(); // Get difficulty
@@ -144,13 +144,9 @@ int main()
         while(scoreArray[0] < 5 && scoreArray[1] < 5){ // Loop until either player scores 5 points
             newRound(scoreArray[0], scoreArray[1], difficulty); // Gameplay loop
         }
+        saveData();
     }
-    while (saveData()); // Program ends if saving encounters an error
-    LCD.Clear(); // This code only runs if a save error occurs
-    LCD.SetFontColor(0xFF0000);
-    LCD.SetFontScale(1);
-    LCD.WriteLine("Error: Unable to save file. Closing program...");
-    Sleep(2000);
+    
 }
 
 // Pre-round function definitions
@@ -697,15 +693,12 @@ void updatePuck(Puck &pk) // Update puck position and velocity
     pk.velocity[1] *= 0.995;
 }
 
-bool saveData()
+void saveData()
 {
     statFile.open("statistics.txt", ios::in); // Load file for reading
     // Obtain old persistent stat values
-    if (statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1]){}
-    else 
-    {
-        return false; // Failed to retrieve data
-    }
+    statFile >> winArrayCumulative[0] >> winArrayCumulative[1] >> scoreArrayCumulative[0] >> scoreArrayCumulative[1];
+
     statFile.close(); // Close file
 
     // Increment wins based on round winner
@@ -729,5 +722,4 @@ bool saveData()
     statFile << winArrayCumulative[0] << " " << winArrayCumulative[1] << endl;
     statFile << scoreArrayCumulative[0] << " " << scoreArrayCumulative[1] << endl;
     statFile.close(); // Close file to free system resources and prevent errors in statisticsScreen
-    return true; // Retrieved data successfully
 }
