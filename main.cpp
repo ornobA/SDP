@@ -78,7 +78,8 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 1; // Player 1 is set to use WASD
-            color = 0x5d8c9c; 
+            // color = 0x5d8c9c; // Blue
+            color = 0x8b1010; // Scarlet
         }
         else if (number == 2) // Player 2
         {
@@ -86,7 +87,8 @@ public:
             y = 120;
             playerNum = number;
             controlMode = 2; // Player 2 is set to use Arrow Keys
-            color = 0x9c5d7d;
+            // color = 0x9c5d7d; // Red
+            color = 0x696a6a; // Gray
         }
 
         // Mode settings
@@ -108,7 +110,8 @@ public:
     int x;
     int y;
     int speed;
-    int color = 0x636363;
+    int color = 0x532821; // Dark brown
+    int centerColor = 0xb75a49; // Light brown
     float velocity[2] = {0, 0}; // {Vx, Vy}
     Puck(int mode)
     {
@@ -497,6 +500,8 @@ void renderStep(Player p1, Player p2, Puck pk) // Generate each frame based on d
     // Puck Draw
     LCD.SetFontColor(pk.color);
     LCD.FillCircle(pk.x, pk.y, RADIUS);
+    LCD.SetFontColor(pk.centerColor);
+    LCD.FillCircle(pk.x - 1, pk.y - 1, RADIUS / 2);
     // Scoreboard draw
     LCD.SetFontColor(0xe33b3b);
     LCD.SetFontScale(1.2);
