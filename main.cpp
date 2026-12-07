@@ -314,7 +314,7 @@ void controlsScreen() // Creates controls screen
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("The goal of the game is to", 20, 55);
     LCD.WriteAt("score 5 points by pushing the", 20, 70);
-    LCD.WriteAt("puck into the opponent's goal.", 20, 85);
+    LCD.WriteAt("buckeye into the opponent's goal.", 20, 85);
     LCD.WriteAt("Player 1: Use WASD to move mallet.", 20, 120);
     LCD.WriteAt("Player 2: Use Arrow Keys to move", 20, 140);
     LCD.WriteAt("mallet.", 20, 160);
