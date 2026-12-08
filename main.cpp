@@ -109,8 +109,8 @@ public:
     float x;
     float y;
     int speed;
-    int color = 0x532821; // Dark brown
-    int centerColor = 0xb75a49; // Light brown
+    int color = 0x451a19; // Dark brown
+    int centerColor = 0xba9b77; // Light brown
     float velocity[2] = {0, 0}; // {Vx, Vy}
     Puck(int mode)
     {
@@ -304,7 +304,7 @@ void controlsScreen() // Creates controls screen
     // Text
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Controls", 15, 30);
-    LCD.SetFontScale(0.8);
+    LCD.SetFontScale(0.7);
     // Body text
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("The goal of the game is to", 20, 55);
@@ -337,7 +337,7 @@ void statisticsScreen() // Creates statistics screen
 
     // Draw statistics screen
     LCD.Clear();
-    bg3.Draw(0, 0);
+    bg2.Draw(0, 0);
 
     // Text shadow
     LCD.SetFontScale(1.2);
@@ -356,13 +356,13 @@ void statisticsScreen() // Creates statistics screen
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Statistics", 15, 10);
     LCD.SetFontScale(1);
-    LCD.SetFontColor(0xebae34);
+    LCD.SetFontColor(0xccac54);
     LCD.WriteAt("Rounds won:", 15, 35);
-    LCD.SetFontColor(0x67d93b);
+    LCD.SetFontColor(0x81d173);
     LCD.WriteAt("Goals scored:", 15, 100);
-    LCD.SetFontColor(0x5d8c9c);
+    LCD.SetFontColor(0x8b1010);
     LCD.WriteAt("P1", 170, 35);
-    LCD.SetFontColor(0x9c5d7d);
+    LCD.SetFontColor(0x696a6a);
     LCD.WriteAt("P2", 220, 35);
     LCD.SetFontColor(0xc7db76);
     LCD.WriteAt("Touch screen to exit.", 15, 180);
@@ -637,20 +637,23 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
 {
     if (pk.y < 138 && pk.y > 101) // Is the puck's Y-coordinate within the goal?
     {
-        LCD.SetFontScale(0.8);
         if (pk.x < 56) // In player 1's goal
         {
             p2.score += 1;
             renderStep(p1, p2, pk); // Redraw frame with new scores
+            LCD.SetFontScale(1);
+            LCD.SetFontColor(0x000000);
+            LCD.WriteAt("+1 point to P2", 19, 193);
             LCD.SetFontColor(p2.color);
             LCD.WriteAt("+1 point to P2", 20, 194);
             if (p2.score >= 5) // Player 2 has won
             {
                 winArray[1] += 1; // Update number of wins
                 winner = 2;
-                LCD.SetFontScale(1.4);
                 LCD.SetFontColor(0x000000);
-                LCD.WriteAt("Game over, P2 wins", 5, 100);
+                LCD.WriteAt("Game over, P2 wins", 44, 99);
+                LCD.SetFontColor(p2.color);
+                LCD.WriteAt("Game over, P2 wins", 45, 100);
             }
             return true; // A point has been scored
         }
@@ -658,15 +661,19 @@ bool goalCheck(Player &p1, Player &p2, Puck &pk) // Determine if a goal has been
         {
             p1.score += 1;
             renderStep(p1, p2, pk); //Redraw frame with new scores
+            LCD.SetFontScale(1);
+            LCD.SetFontColor(0x000000);
+            LCD.WriteAt("+1 point to P1", 19, 193);
             LCD.SetFontColor(p1.color);
             LCD.WriteAt("+1 point to P1", 20, 194);
             if (p1.score >= 5) // Player 1 has won
             {
                 winArray[0] += 1; // Update number of wins
                 winner = 1;
-                LCD.SetFontScale(1.4);
                 LCD.SetFontColor(0x000000);
-                LCD.WriteAt("Game over, P1 wins", 5, 100);
+                LCD.WriteAt("Game over, P1 wins", 44, 99);
+                LCD.SetFontColor(p1.color);
+                LCD.WriteAt("Game over, P1 wins", 45, 100);
             }
             return true; // A point has been scored
         }
